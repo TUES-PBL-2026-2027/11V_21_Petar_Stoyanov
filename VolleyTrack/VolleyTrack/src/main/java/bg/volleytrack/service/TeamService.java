@@ -63,6 +63,16 @@ public class TeamService {
         teams.assignCoach(teamId, coachId);
     }
 
+    public void deactivate(User actor, int teamId) {
+        requireAdmin(actor);
+        teams.deactivate(teamId);
+    }
+
+    public void unassignCoach(User actor, int teamId, int coachId) {
+        requireAdmin(actor);
+        teams.unassignCoach(teamId, coachId);
+    }
+
     /** Warns about positions below the recommended count. It never blocks anything. */
     public List<String> positionGaps(List<TeamMember> members) {
         List<String> gaps = new ArrayList<>();

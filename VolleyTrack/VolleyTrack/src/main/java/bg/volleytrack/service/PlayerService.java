@@ -53,6 +53,9 @@ public class PlayerService {
 
     public void addToTeam(User actor, int teamId, int playerId, Position position, int jerseyNumber) {
         Team team = requireCoachOf(actor, teamId);
+        if (!team.active()) {
+            throw new IllegalArgumentException("This squad is not active");
+        }
         Player player = players.findById(playerId)
                 .orElseThrow(() -> new IllegalArgumentException("Choose a player"));
         if (!isEligible(team, player)) {
@@ -70,6 +73,24 @@ public class PlayerService {
             }
         }
         teams.addMember(teamId, playerId, position, jerseyNumber);
+    }
+
+    public void updateMember(User actor, int teamId, int playerId, Position position, int jerseyNumber) {
+        requireCoachOf(actor, teamId);
+        if (jerseyNumber < 1 || jerseyNumber > 99) {
+            throw new IllegalArgumentException("The jersey number must be between 1 and 99");
+        }
+        if (teams.findMembers(teamId).stream()
+                .anyMatch(m -> m.playerId() != playerId && m.jerseyNumber() == jerseyNumber)) {
+            throw new IllegalArgumentException("This jersey number is taken");
+        }
+        teams.updateMember(teamId, playerId, position, jerseyNumber);
+    }
+
+    /** The player profile id of the logged-in player. */
+    public int ownId(User actor) {
+        return players.findByUserId(actor.id())
+                .orElseThrow(() -> new SecurityException("Only players have a player profile")).id();
     }
 
     public void removeFromTeam(User actor, int teamId, int playerId) {
