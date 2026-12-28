@@ -1,0 +1,83 @@
+package bg.volleytrack.service;
+
+import bg.volleytrack.model.*;
+import bg.volleytrack.repository.TeamRepository;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class TeamService {
+    private final TeamRepository teams;
+
+    public TeamService(TeamRepository teams) {
+        this.teams = teams;
+    }
+
+    /** Admins see every squad, coaches and players only their own. A null filter means "any". */
+    public List<Team> visibleTeams(User actor, Gender gender, AgeGroup ageGroup, Level level) {
+        List<Team> visible = switch (actor.role()) {
+            case ADMIN -> teams.findAll();
+            case COACH -> teams.findByCoachUser(actor.id());
+            case PLAYER -> teams.findByPlayerUser(actor.id());
+        };
+        return visible.stream()
+                .filter(team -> gender == null || team.gender() == gender)
+                .filter(team -> ageGroup == null || team.ageGroup() == ageGroup)
+                .filter(team -> level == null || team.level() == level)
+                .toList();
+    }
+
+    /** Returns the squad only if this user is allowed to see it. */
+    public Team view(User actor, int teamId) {
+        return visibleTeams(actor, null, null, null).stream()
+                .filter(team -> team.id() == teamId)
+                .findFirst()
+                .orElseThrow(() -> new SecurityException("You do not have access to this squad"));
+    }
+
+    public void create(User actor, String name, Gender gender, AgeGroup ageGroup, Level level) {
+        requireAdmin(actor);
+        if (name == null || name.isBlank() || name.strip().length() > 100) {
+            throw new IllegalArgumentException("The team name must be 1 to 100 characters");
+        }
+        if (gender == null || level == null) {
+            throw new IllegalArgumentException("Choose a gender and a level");
+        }
+        if (level == Level.COMPETITIVE && (gender == Gender.MIXED || ageGroup == null)) {
+            throw new IllegalArgumentException("A competitive squad needs an age group and cannot be mixed");
+        }
+        teams.create(name.strip(), gender, ageGroup, level);
+    }
+
+    public List<Coach> coaches(User actor) {
+        requireAdmin(actor);
+        return teams.findCoaches();
+    }
+
+    public void assignCoach(User actor, int teamId, int coachId) {
+        requireAdmin(actor);
+        if (teams.findById(teamId).isEmpty()
+                || teams.findCoaches().stream().noneMatch(coach -> coach.id() == coachId)) {
+            throw new IllegalArgumentException("Choose an existing team and coach");
+        }
+        teams.assignCoach(teamId, coachId);
+    }
+
+    /** Warns about positions below the recommended count. It never blocks anything. */
+    public List<String> positionGaps(List<TeamMember> members) {
+        List<String> gaps = new ArrayList<>();
+        for (Position position : Position.values()) {
+            long count = members.stream().filter(member -> member.position() == position).count();
+            if (count < position.targetPerSquad()) {
+                gaps.add(position + ": " + count + " of " + position.targetPerSquad());
+            }
+        }
+        return gaps;
+    }
+
+    private void requireAdmin(User actor) {
+        if (actor.role() != Role.ADMIN) {
+            throw new SecurityException("Only an admin can do this");
+        }
+    }
+}
