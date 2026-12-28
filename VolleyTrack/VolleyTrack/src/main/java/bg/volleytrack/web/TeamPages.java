@@ -41,7 +41,11 @@ class TeamPages {
     String team(User user, int teamId, String message) {
         Team team = teams.view(user, teamId);
         List<TeamMember> members = players.roster(user, teamId);
-        StringBuilder body = new StringBuilder("<h2>" + Pages.escape(team.name()) + "</h2><ul>");
+        StringBuilder body = new StringBuilder("<h2>" + Pages.escape(team.name()) + "</h2>");
+        if (!team.active()) {
+            body.append("<p><strong>This team is not active.</strong></p>");
+        }
+        body.append("<ul>");
         for (TeamMember member : members) {
             body.append("<li>#").append(member.jerseyNumber()).append(' ')
                     .append(Pages.escape(member.firstName() + " " + member.lastName())).append(", ")
@@ -74,8 +78,10 @@ class TeamPages {
             }
             body.append("</select></label><button>Assign</button>")
                     .append("<button formaction=\"/team/uncoach\">Remove coach</button></form>")
-                    .append("<form method=\"post\" action=\"/team/deactivate\">")
-                    .append(hidden("teamId", teamId)).append("<button>Deactivate team</button></form>");
+                    .append("<form method=\"post\" action=\"/team/")
+                    .append(team.active() ? "deactivate" : "activate").append("\">")
+                    .append(hidden("teamId", teamId)).append("<button>")
+                    .append(team.active() ? "Deactivate team" : "Activate team").append("</button></form>");
         }
         if (user.role() == Role.COACH) {
             body.append("<h2>Add a player</h2><form method=\"post\" action=\"/team/player\">")
@@ -100,6 +106,10 @@ class TeamPages {
                     .append(player.dateOfBirth().getYear()).append(")</li>");
         }
         return Pages.page("Players", null, body.append("</ul>").toString());
+    }
+
+    void activateTeam(User user, Map<String, String> form) {
+        teams.activate(user, number(form, "teamId"));
     }
 
     void createTeam(User user, Map<String, String> form) {

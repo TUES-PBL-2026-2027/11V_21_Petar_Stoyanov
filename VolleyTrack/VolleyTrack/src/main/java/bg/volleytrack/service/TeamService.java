@@ -68,6 +68,11 @@ public class TeamService {
         teams.deactivate(teamId);
     }
 
+    public void activate(User actor, int teamId) {
+        requireAdmin(actor);
+        teams.activate(teamId);
+    }
+
     public void unassignCoach(User actor, int teamId, int coachId) {
         requireAdmin(actor);
         teams.unassignCoach(teamId, coachId);

@@ -26,6 +26,8 @@ public interface TeamRepository {
 
     void deactivate(int teamId);
 
+    void activate(int teamId);
+
     void unassignCoach(int teamId, int coachId);
 
     void updateMember(int teamId, int playerId, Position position, int jerseyNumber);

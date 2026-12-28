@@ -101,6 +101,11 @@ public class JdbcTeamRepository implements TeamRepository {
     }
 
     @Override
+    public void activate(int teamId) {
+        jdbc.update("UPDATE teams SET active = TRUE WHERE id = ?", "Cannot activate the team", teamId);
+    }
+
+    @Override
     public void unassignCoach(int teamId, int coachId) {
         jdbc.update("UPDATE team_coaches SET assigned_until = CURRENT_DATE WHERE team_id = ? AND coach_id = ?",
                 "Cannot remove the coach", teamId, coachId);

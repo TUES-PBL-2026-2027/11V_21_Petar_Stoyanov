@@ -86,7 +86,7 @@ public class WebServer {
             }
             case "GET /teams", "GET /team", "GET /players", "POST /teams",
                  "POST /team/coach", "POST /team/player", "POST /team/remove", "POST /team/update", "POST /team/uncoach",
-                 "POST /team/deactivate", "GET /trainings", "GET /training", "GET /stats", "GET /teamstats",
+                 "POST /team/deactivate", "POST /team/activate", "GET /trainings", "GET /training", "GET /stats", "GET /teamstats",
                  "POST /training", "POST /exercises", "POST /exercises/delete", "POST /training/exercise",
                  "POST /training/attendance", "POST /training/stats" -> squads(exchange, user);
             default -> send(exchange, 404, Pages.login("Page not found"));
@@ -169,6 +169,7 @@ public class WebServer {
             switch (path) {
                 case "/team/update" -> teamPages.updatePlayer(user, values);
                 case "/team/uncoach" -> teamPages.removeCoach(user, values);
+                case "/team/activate" -> teamPages.activateTeam(user, values);
                 case "/team/deactivate" -> teamPages.deactivateTeam(user, values);
                 case "/teams" -> teamPages.createTeam(user, values);
                 case "/team/coach" -> teamPages.assignCoach(user, values);

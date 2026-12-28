@@ -56,6 +56,15 @@ class InMemorySquads implements TeamRepository {
                 player.dateOfBirth(), position, jerseyNumber));
     }
 
+    public void activate(int teamId) {
+        setActive(teamId, true);
+    }
+
+    private void setActive(int teamId, boolean active) {
+        teams.replaceAll(t -> t.id() != teamId ? t
+                : new Team(t.id(), t.name(), t.gender(), t.ageGroup(), t.level(), active));
+    }
+
     public void deactivate(int teamId) {
     }
 
