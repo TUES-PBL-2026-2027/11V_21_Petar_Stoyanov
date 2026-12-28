@@ -1,8 +1,12 @@
 package bg.volleytrack;
 
 import bg.volleytrack.database.ConnectionFactory;
+import bg.volleytrack.repository.JdbcPlayerRepository;
+import bg.volleytrack.repository.JdbcTeamRepository;
 import bg.volleytrack.repository.JdbcUserRepository;
 import bg.volleytrack.service.AuthenticationService;
+import bg.volleytrack.service.PlayerService;
+import bg.volleytrack.service.TeamService;
 import bg.volleytrack.web.WebServer;
 
 import java.io.IOException;
@@ -13,14 +17,18 @@ public class Main {
     private static final int PORT = 8080;
 
     public static void main(String[] args) throws IOException {
-        var users = new JdbcUserRepository(new ConnectionFactory());
+        var connections = new ConnectionFactory();
+        var users = new JdbcUserRepository(connections);
         var authentication = new AuthenticationService(users);
 
         if (!authentication.hasAdmin()) {
             createAdmin(authentication);
         }
 
-        new WebServer(authentication).start(PORT);
+        var teamRepository = new JdbcTeamRepository(connections);
+        var teams = new TeamService(teamRepository);
+        var players = new PlayerService(new JdbcPlayerRepository(connections), teamRepository, teams);
+        new WebServer(authentication, teams, players).start(PORT);
         System.out.println("VolleyTrack is running at http://localhost:" + PORT);
     }
 

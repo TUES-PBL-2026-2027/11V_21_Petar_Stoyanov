@@ -4,6 +4,8 @@ import bg.volleytrack.model.Gender;
 import bg.volleytrack.model.User;
 import bg.volleytrack.repository.DuplicateEmailException;
 import bg.volleytrack.service.AuthenticationService;
+import bg.volleytrack.service.PlayerService;
+import bg.volleytrack.service.TeamService;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
@@ -25,8 +27,11 @@ public class WebServer {
     private final AuthenticationService authentication;
     private final Map<String, User> sessions = new ConcurrentHashMap<>();
 
-    public WebServer(AuthenticationService authentication) {
+    private final TeamPages teamPages;
+
+    public WebServer(AuthenticationService authentication, TeamService teams, PlayerService players) {
         this.authentication = authentication;
+        this.teamPages = new TeamPages(teams, players);
     }
 
     /** Listens only on this computer. */
@@ -72,6 +77,8 @@ public class WebServer {
                 }
                 redirect(exchange, "/login");
             }
+            case "GET /teams", "GET /team", "GET /players", "POST /teams",
+                 "POST /team/coach", "POST /team/player", "POST /team/remove" -> squads(exchange, user);
             default -> send(exchange, 404, Pages.login("Page not found"));
         }
     }
@@ -122,11 +129,50 @@ public class WebServer {
         }
     }
 
+    private void squads(HttpExchange exchange, User user) throws IOException {
+        if (user == null) {
+            redirect(exchange, "/login");
+            return;
+        }
+        String path = exchange.getRequestURI().getPath();
+        boolean post = exchange.getRequestMethod().equals("POST");
+        Map<String, String> values = post ? form(exchange)
+                : parse(exchange.getRequestURI().getRawQuery());
+        try {
+            if (!post) {
+                String html = switch (path) {
+                    case "/team" -> teamPages.team(user, TeamPages.number(values, "id"), null);
+                    case "/players" -> teamPages.search(user, values);
+                    default -> teamPages.list(user, values, null);
+                };
+                send(exchange, 200, html);
+                return;
+            }
+            switch (path) {
+                case "/teams" -> teamPages.createTeam(user, values);
+                case "/team/coach" -> teamPages.assignCoach(user, values);
+                case "/team/player" -> teamPages.addPlayer(user, values);
+                default -> teamPages.removePlayer(user, values);
+            }
+            redirect(exchange, path.equals("/teams") ? "/teams"
+                    : "/team?id=" + TeamPages.number(values, "teamId"));
+        } catch (SecurityException e) {
+            send(exchange, 403, Pages.page("Not allowed", e.getMessage(), ""));
+        } catch (IllegalArgumentException e) {
+            send(exchange, 400, Pages.page("Problem", e.getMessage(),
+                    "<p>Use the browser's Back button and try again.</p>"));
+        }
+    }
+
     private Map<String, String> form(HttpExchange exchange) throws IOException {
         String body = new String(exchange.getRequestBody().readNBytes(MAX_BODY_BYTES),
                 StandardCharsets.UTF_8);
+        return parse(body);
+    }
+
+    private Map<String, String> parse(String body) {
         Map<String, String> values = new HashMap<>();
-        for (String pair : body.split("&")) {
+        for (String pair : (body == null ? "" : body).split("&")) {
             String[] parts = pair.split("=", 2);
             if (parts.length == 2) {
                 values.put(URLDecoder.decode(parts[0], StandardCharsets.UTF_8),

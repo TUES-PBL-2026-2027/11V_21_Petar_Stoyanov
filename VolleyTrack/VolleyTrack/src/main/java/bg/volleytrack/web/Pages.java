@@ -55,11 +55,14 @@ final class Pages {
                     </form>
                     """;
         }
+        if (user.role() != Role.PLAYER) {
+            body += "<p><a href=\"/players\">Search players</a></p>";
+        }
         body += "<form method=\"post\" action=\"/logout\"><button>Log out</button></form>";
         return page("Home", message, body);
     }
 
-    private static String page(String title, String message, String body) {
+    static String page(String title, String message, String body) {
         String notice = message == null ? "" : "<p><strong>" + escape(message) + "</strong></p>";
         return """
                 <!doctype html>
@@ -75,12 +78,12 @@ final class Pages {
                     button { padding: .5rem 1.2rem; }
                   </style>
                 </head>
-                <body><h1>VolleyTrack: %s</h1>%s%s</body>
+                <body><nav><a href="/">Home</a> | <a href="/teams">Teams</a></nav><h1>VolleyTrack: %s</h1>%s%s</body>
                 </html>
                 """.formatted(title, notice, body);
     }
 
-    private static String escape(String text) {
+    static String escape(String text) {
         return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
                 .replace("\"", "&quot;");
     }
