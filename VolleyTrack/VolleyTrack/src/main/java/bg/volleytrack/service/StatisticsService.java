@@ -45,6 +45,13 @@ public class StatisticsService {
         if (!attended) {
             throw new IllegalArgumentException("Statistics need attendance marked PRESENT or LATE");
         }
+        requireConsistent(s);
+        statistics.save(new PlayerStatistics(s.sessionId(), s.playerId(), trainingService.coachId(actor),
+                s.serves(), s.serveAces(), s.serveErrors(), s.attacks(), s.attackKills(),
+                s.attackErrors(), s.blocks(), s.digs()));
+    }
+
+    private void requireConsistent(PlayerStatistics s) {
         for (int value : new int[]{s.serves(), s.serveAces(), s.serveErrors(), s.attacks(),
                 s.attackKills(), s.attackErrors(), s.blocks(), s.digs()}) {
             if (value < 0) {
@@ -55,9 +62,6 @@ public class StatisticsService {
                 || (long) s.attackKills() + s.attackErrors() > s.attacks()) {
             throw new IllegalArgumentException("Successes and errors cannot be more than the attempts");
         }
-        statistics.save(new PlayerStatistics(s.sessionId(), s.playerId(), trainingService.coachId(actor),
-                s.serves(), s.serveAces(), s.serveErrors(), s.attacks(), s.attackKills(),
-                s.attackErrors(), s.blocks(), s.digs()));
     }
 
     /** Oldest first, which shows progress over time. */

@@ -94,7 +94,7 @@ class TeamPages {
             body.append("</select></label>")
                     .append(select("position", "Position", Position.values(), "No position", null))
                     .append("<label>Jersey number <input type=\"number\" name=\"jersey\" min=\"1\" ")
-                    .append("max=\"99\" required></label><button>Add player</button></form>");
+                    .append("max=\"" + PlayerService.MAX_JERSEY_NUMBER + "\" required></label><button>Add player</button></form>");
         }
         return Pages.page("Squad", message, body.toString());
     }

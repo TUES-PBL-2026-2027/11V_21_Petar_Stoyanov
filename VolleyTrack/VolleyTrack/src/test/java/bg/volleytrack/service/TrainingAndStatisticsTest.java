@@ -61,4 +61,37 @@ class TrainingAndStatisticsTest {
     void playerSeesOnlyOwnStatistics() {
         assertThrows(SecurityException.class, () -> statistics.history(player, 2));
     }
+
+    @Test
+    void negativeStatisticsAreRejected() {
+        trainings.recordAttendance(coach, 1, 1, AttendanceStatus.PRESENT);
+        PlayerStatistics negative = new PlayerStatistics(1, 1, 0, 10, 0, 0, 8, 0, 0, -1, 0);
+
+        assertThrows(IllegalArgumentException.class, () -> statistics.record(coach, negative));
+    }
+
+    @Test
+    void acesAndErrorsCannotExceedServes() {
+        trainings.recordAttendance(coach, 1, 1, AttendanceStatus.PRESENT);
+        PlayerStatistics impossible = new PlayerStatistics(1, 1, 0, 3, 2, 2, 0, 0, 0, 0, 0);
+
+        assertThrows(IllegalArgumentException.class, () -> statistics.record(coach, impossible));
+    }
+
+    @Test
+    void playerCannotRecordStatistics() {
+        assertThrows(SecurityException.class, () -> statistics.record(player, sample));
+    }
+
+    @Test
+    void jerseyNumberMustBeInRange() {
+        assertThrows(IllegalArgumentException.class,
+                () -> players.updateMember(coach, 1, 1, Position.SETTER, 100));
+    }
+
+    @Test
+    void playerCannotJoinTheSameSquadTwice() {
+        assertThrows(IllegalArgumentException.class,
+                () -> players.addToTeam(coach, 1, 1, Position.SETTER, 8));
+    }
 }

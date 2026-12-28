@@ -8,6 +8,9 @@ import java.time.LocalDate;
 import java.util.List;
 
 public class PlayerService {
+    public static final int MIN_JERSEY_NUMBER = 1;
+    public static final int MAX_JERSEY_NUMBER = 99;
+
     private final PlayerRepository players;
     private final TeamRepository teams;
     private final TeamService teamService;
@@ -61,29 +64,16 @@ public class PlayerService {
         if (!isEligible(team, player)) {
             throw new IllegalArgumentException("This player's gender or age does not fit the squad");
         }
-        if (jerseyNumber < 1 || jerseyNumber > 99) {
-            throw new IllegalArgumentException("The jersey number must be between 1 and 99");
+        if (teams.findMembers(teamId).stream().anyMatch(member -> member.playerId() == playerId)) {
+            throw new IllegalArgumentException("The player is already in this squad");
         }
-        for (TeamMember member : teams.findMembers(teamId)) {
-            if (member.playerId() == playerId) {
-                throw new IllegalArgumentException("The player is already in this squad");
-            }
-            if (member.jerseyNumber() == jerseyNumber) {
-                throw new IllegalArgumentException("This jersey number is taken");
-            }
-        }
+        requireFreeJersey(teamId, playerId, jerseyNumber);
         teams.addMember(teamId, playerId, position, jerseyNumber);
     }
 
     public void updateMember(User actor, int teamId, int playerId, Position position, int jerseyNumber) {
         requireCoachOf(actor, teamId);
-        if (jerseyNumber < 1 || jerseyNumber > 99) {
-            throw new IllegalArgumentException("The jersey number must be between 1 and 99");
-        }
-        if (teams.findMembers(teamId).stream()
-                .anyMatch(m -> m.playerId() != playerId && m.jerseyNumber() == jerseyNumber)) {
-            throw new IllegalArgumentException("This jersey number is taken");
-        }
+        requireFreeJersey(teamId, playerId, jerseyNumber);
         teams.updateMember(teamId, playerId, position, jerseyNumber);
     }
 
@@ -96,6 +86,19 @@ public class PlayerService {
     public void removeFromTeam(User actor, int teamId, int playerId) {
         requireCoachOf(actor, teamId);
         teams.removeMember(teamId, playerId);
+    }
+
+    /** The number must be valid and not worn by another current member. */
+    private void requireFreeJersey(int teamId, int playerId, int jerseyNumber) {
+        if (jerseyNumber < MIN_JERSEY_NUMBER || jerseyNumber > MAX_JERSEY_NUMBER) {
+            throw new IllegalArgumentException("The jersey number must be between "
+                    + MIN_JERSEY_NUMBER + " and " + MAX_JERSEY_NUMBER);
+        }
+        boolean taken = teams.findMembers(teamId).stream()
+                .anyMatch(member -> member.playerId() != playerId && member.jerseyNumber() == jerseyNumber);
+        if (taken) {
+            throw new IllegalArgumentException("This jersey number is taken");
+        }
     }
 
     private boolean isEligible(Team team, Player player) {

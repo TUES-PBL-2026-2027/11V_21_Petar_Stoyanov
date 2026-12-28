@@ -8,6 +8,8 @@ import java.util.List;
 
 public class TeamService {
     private static final int FULL_SQUAD = 14;
+    private static final int LARGE_SQUAD_ABOVE = 12;
+    private static final int LIBEROS_IN_LARGE_SQUAD = 2;
 
     private final TeamRepository teams;
 
@@ -99,8 +101,9 @@ public class TeamService {
             advice.add("Recommended full squad: " + members.size() + " of " + FULL_SQUAD + " players");
         }
         long liberos = members.stream().filter(member -> member.position() == Position.LIBERO).count();
-        if (members.size() > 12 && liberos < 2) {
-            advice.add("With more than 12 players a match squad needs 2 liberos");
+        if (members.size() > LARGE_SQUAD_ABOVE && liberos < LIBEROS_IN_LARGE_SQUAD) {
+            advice.add("With more than " + LARGE_SQUAD_ABOVE + " players a match squad needs "
+                    + LIBEROS_IN_LARGE_SQUAD + " liberos");
         }
         return advice;
     }
