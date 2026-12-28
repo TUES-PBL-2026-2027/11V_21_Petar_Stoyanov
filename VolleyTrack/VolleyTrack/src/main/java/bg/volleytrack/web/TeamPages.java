@@ -65,6 +65,7 @@ class TeamPages {
         }
         body.append("</ul>");
         if (user.role() != Role.PLAYER) {
+            teams.squadAdvice(members).forEach(line -> body.append("<p>").append(line).append("</p>"));
             List<String> gaps = teams.positionGaps(members);
             if (!gaps.isEmpty()) {
                 body.append("<p>Below the minimum: ").append(String.join("; ", gaps)).append("</p>");

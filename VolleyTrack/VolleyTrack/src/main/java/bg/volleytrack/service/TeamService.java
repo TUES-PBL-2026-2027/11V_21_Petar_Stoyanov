@@ -7,6 +7,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class TeamService {
+    private static final int FULL_SQUAD = 14;
+
     private final TeamRepository teams;
 
     public TeamService(TeamRepository teams) {
@@ -88,6 +90,19 @@ public class TeamService {
             }
         }
         return gaps;
+    }
+
+    /** Recommendations for a match squad. A team may have more players. */
+    public List<String> squadAdvice(List<TeamMember> members) {
+        List<String> advice = new ArrayList<>();
+        if (members.size() < FULL_SQUAD) {
+            advice.add("Recommended full squad: " + members.size() + " of " + FULL_SQUAD + " players");
+        }
+        long liberos = members.stream().filter(member -> member.position() == Position.LIBERO).count();
+        if (members.size() > 12 && liberos < 2) {
+            advice.add("With more than 12 players a match squad needs 2 liberos");
+        }
+        return advice;
     }
 
     private void requireAdmin(User actor) {
