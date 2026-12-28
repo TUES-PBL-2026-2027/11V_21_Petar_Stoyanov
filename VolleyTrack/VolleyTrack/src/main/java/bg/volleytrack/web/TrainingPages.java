@@ -37,7 +37,7 @@ class TrainingPages {
             for (Team team : teams.visibleTeams(user, null, null, null)) {
                 body.append("<h2>").append(Pages.escape(team.name())).append("</h2><ul>");
                 trainings.sessions(user, team.id()).forEach(session -> body.append(link(user, session)));
-                body.append("</ul><p><a href=\"/teamstats?teamId=").append(team.id())
+                body.append("</ul><p class=\"card\"><a href=\"/teamstats?teamId=").append(team.id())
                         .append("\">Team statistics</a></p><form method=\"post\" action=\"/training\">")
                         .append(hidden("teamId", team.id()))
                         .append("<label>Start <input type=\"datetime-local\" name=\"startsAt\" required></label>")
@@ -83,13 +83,27 @@ class TrainingPages {
         }
         body.append("</select></label>").append(number("minutes", "Minutes", 15))
                 .append("<button>Add to session</button></form>");
+        var saved = trainings.attendance(user, sessionId);
         for (TeamMember member : players.roster(user, session.teamId())) {
+            AttendanceStatus status = saved.get(member.playerId());
+            boolean attended = status == AttendanceStatus.PRESENT || status == AttendanceStatus.LATE;
+            String attendanceSelect = select("status", "Attendance", AttendanceStatus.values());
+            if (status != null) {
+                attendanceSelect = attendanceSelect.replace(">" + status + "</option>",
+                        " selected>" + status + "</option>");
+            }
             body.append("<h2>").append(Pages.escape(member.firstName() + " " + member.lastName()))
                     .append("</h2><form method=\"post\" action=\"/training/attendance\">")
                     .append(hidden("sessionId", sessionId)).append(hidden("playerId", member.playerId()))
-                    .append(select("status", "Attendance", AttendanceStatus.values()))
+                    .append(attendanceSelect)
                     .append("<button>Save attendance</button></form>")
-                    .append("<details><summary>Statistics</summary><form method=\"post\" action=\"/training/stats\">")
+                    .append("<p>Saved attendance: ").append(status == null ? "not saved yet" : status)
+                    .append("</p>");
+            if (!attended) {
+                body.append("<p>Statistics open after you save PRESENT or LATE.</p>");
+                continue;
+            }
+            body.append("<details><summary>Statistics</summary><form method=\"post\" action=\"/training/stats\">")
                     .append(hidden("sessionId", sessionId)).append(hidden("playerId", member.playerId()));
             for (String field : new String[]{"serves", "serveAces", "serveErrors", "attacks",
                     "attackKills", "attackErrors", "blocks", "digs"}) {
@@ -97,6 +111,7 @@ class TrainingPages {
             }
             body.append("<button>Save statistics</button></form></details>");
         }
+        body.append("<p><a class=\"back\" href=\"/trainings\">&larr; Back to training</a></p>");
         return Pages.page("Session", null, body.toString());
     }
 

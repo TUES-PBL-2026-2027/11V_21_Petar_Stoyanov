@@ -74,6 +74,14 @@ public class TrainingService {
         return trainings.findExercises(sessionId);
     }
 
+    /** Saved attendance of a session, by player id. Only for the squad's coach. */
+    public java.util.Map<Integer, AttendanceStatus> attendance(User actor, int sessionId) {
+        TrainingSession session = view(actor, sessionId);
+        requireCoachOf(actor, session.teamId());
+        return trainings.findAttendance(sessionId).stream().collect(java.util.stream.Collectors
+                .toMap(Attendance::playerId, Attendance::status));
+    }
+
     public void recordAttendance(User actor, int sessionId, int playerId, AttendanceStatus status) {
         TrainingSession session = view(actor, sessionId);
         requireCoachOf(actor, session.teamId());

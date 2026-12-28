@@ -179,10 +179,11 @@ public class WebServer {
             redirect(exchange, path.equals("/teams") ? "/teams"
                     : "/team?id=" + TeamPages.number(values, "teamId"));
         } catch (SecurityException e) {
-            send(exchange, 403, Pages.page("Not allowed", e.getMessage(), ""));
+            send(exchange, 403, Pages.page("Not allowed", e.getMessage(),
+                    Pages.backLink(exchange.getRequestHeaders().getFirst("Referer"))));
         } catch (IllegalArgumentException e) {
             send(exchange, 400, Pages.page("Problem", e.getMessage(),
-                    "<p>Use the browser's Back button and try again.</p>"));
+                    Pages.backLink(exchange.getRequestHeaders().getFirst("Referer"))));
         }
     }
 
