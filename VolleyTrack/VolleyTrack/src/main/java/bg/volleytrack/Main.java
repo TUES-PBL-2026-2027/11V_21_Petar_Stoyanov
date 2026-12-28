@@ -1,12 +1,20 @@
 package bg.volleytrack;
 
 import bg.volleytrack.database.ConnectionFactory;
+import bg.volleytrack.repository.JdbcExerciseRepository;
 import bg.volleytrack.repository.JdbcPlayerRepository;
+import bg.volleytrack.repository.JdbcStatisticsRepository;
+import bg.volleytrack.repository.JdbcTrainingRepository;
 import bg.volleytrack.repository.JdbcTeamRepository;
 import bg.volleytrack.repository.JdbcUserRepository;
 import bg.volleytrack.service.AuthenticationService;
 import bg.volleytrack.service.PlayerService;
+import bg.volleytrack.service.ExerciseService;
+import bg.volleytrack.service.StatisticsService;
 import bg.volleytrack.service.TeamService;
+import bg.volleytrack.service.TrainingService;
+import bg.volleytrack.statistics.EfficiencyStrategy;
+import bg.volleytrack.statistics.SuccessRateStrategy;
 import bg.volleytrack.web.WebServer;
 
 import java.io.IOException;
@@ -27,8 +35,16 @@ public class Main {
 
         var teamRepository = new JdbcTeamRepository(connections);
         var teams = new TeamService(teamRepository);
-        var players = new PlayerService(new JdbcPlayerRepository(connections), teamRepository, teams);
-        new WebServer(authentication, teams, players).start(PORT);
+        var playerRepository = new JdbcPlayerRepository(connections);
+        var players = new PlayerService(playerRepository, teamRepository, teams);
+        var trainingRepository = new JdbcTrainingRepository(connections);
+        var statisticsRepository = new JdbcStatisticsRepository(connections);
+        var trainings = new TrainingService(trainingRepository, statisticsRepository, teamRepository,
+                playerRepository, teams);
+        var statistics = new StatisticsService(statisticsRepository, trainingRepository, playerRepository,
+                trainings, teams, players, new SuccessRateStrategy(), new EfficiencyStrategy());
+        var exercises = new ExerciseService(new JdbcExerciseRepository(connections));
+        new WebServer(authentication, teams, players, trainings, exercises, statistics).start(PORT);
         System.out.println("VolleyTrack is running at http://localhost:" + PORT);
     }
 

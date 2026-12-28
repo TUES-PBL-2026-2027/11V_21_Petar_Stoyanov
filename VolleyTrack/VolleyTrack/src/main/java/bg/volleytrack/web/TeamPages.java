@@ -50,6 +50,12 @@ class TeamPages {
                 body.append("<form method=\"post\" action=\"/team/remove\">")
                         .append(hidden("teamId", teamId)).append(hidden("playerId", member.playerId()))
                         .append("<button>Remove</button></form>");
+                body.append("<form method=\"post\" action=\"/team/update\">")
+                        .append(hidden("teamId", teamId)).append(hidden("playerId", member.playerId()))
+                        .append(select("position", "Position", Position.values(), "No position",
+                                member.position() == null ? null : member.position().name()))
+                        .append("<label>Number <input type=\"number\" name=\"jersey\" value=\"")
+                        .append(member.jerseyNumber()).append("\"></label><button>Change</button></form>");
             }
             body.append("</li>");
         }
@@ -66,7 +72,10 @@ class TeamPages {
             for (Coach coach : teams.coaches(user)) {
                 body.append(option(coach.id(), coach.firstName() + " " + coach.lastName()));
             }
-            body.append("</select></label><button>Assign</button></form>");
+            body.append("</select></label><button>Assign</button>")
+                    .append("<button formaction=\"/team/uncoach\">Remove coach</button></form>")
+                    .append("<form method=\"post\" action=\"/team/deactivate\">")
+                    .append(hidden("teamId", teamId)).append("<button>Deactivate team</button></form>");
         }
         if (user.role() == Role.COACH) {
             body.append("<h2>Add a player</h2><form method=\"post\" action=\"/team/player\">")
@@ -108,6 +117,19 @@ class TeamPages {
 
     void removePlayer(User user, Map<String, String> form) {
         players.removeFromTeam(user, number(form, "teamId"), number(form, "playerId"));
+    }
+
+    void updatePlayer(User user, Map<String, String> form) {
+        players.updateMember(user, number(form, "teamId"), number(form, "playerId"),
+                value(form, "position", Position.class), number(form, "jersey"));
+    }
+
+    void removeCoach(User user, Map<String, String> form) {
+        teams.unassignCoach(user, number(form, "teamId"), number(form, "coachId"));
+    }
+
+    void deactivateTeam(User user, Map<String, String> form) {
+        teams.deactivate(user, number(form, "teamId"));
     }
 
     static int number(Map<String, String> values, String name) {

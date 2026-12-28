@@ -58,6 +58,9 @@ final class Pages {
         if (user.role() != Role.PLAYER) {
             body += "<p><a href=\"/players\">Search players</a></p>";
         }
+        if (user.role() == Role.PLAYER) {
+            body += "<p><a href=\"/stats\">My statistics and attendance</a></p>";
+        }
         body += "<form method=\"post\" action=\"/logout\"><button>Log out</button></form>";
         return page("Home", message, body);
     }
@@ -78,7 +81,7 @@ final class Pages {
                     button { padding: .5rem 1.2rem; }
                   </style>
                 </head>
-                <body><nav><a href="/">Home</a> | <a href="/teams">Teams</a></nav><h1>VolleyTrack: %s</h1>%s%s</body>
+                <body><nav><a href="/">Home</a> | <a href="/teams">Teams</a> | <a href="/trainings">Training</a></nav><h1>VolleyTrack: %s</h1>%s%s</body>
                 </html>
                 """.formatted(title, notice, body);
     }

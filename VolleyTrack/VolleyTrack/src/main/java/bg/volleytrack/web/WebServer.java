@@ -4,7 +4,10 @@ import bg.volleytrack.model.Gender;
 import bg.volleytrack.model.User;
 import bg.volleytrack.repository.DuplicateEmailException;
 import bg.volleytrack.service.AuthenticationService;
+import bg.volleytrack.service.ExerciseService;
 import bg.volleytrack.service.PlayerService;
+import bg.volleytrack.service.StatisticsService;
+import bg.volleytrack.service.TrainingService;
 import bg.volleytrack.service.TeamService;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
@@ -29,7 +32,11 @@ public class WebServer {
 
     private final TeamPages teamPages;
 
-    public WebServer(AuthenticationService authentication, TeamService teams, PlayerService players) {
+    private final TrainingPages trainingPages;
+
+    public WebServer(AuthenticationService authentication, TeamService teams, PlayerService players,
+                     TrainingService trainings, ExerciseService exercises, StatisticsService statistics) {
+        this.trainingPages = new TrainingPages(teams, players, trainings, exercises, statistics);
         this.authentication = authentication;
         this.teamPages = new TeamPages(teams, players);
     }
@@ -78,7 +85,10 @@ public class WebServer {
                 redirect(exchange, "/login");
             }
             case "GET /teams", "GET /team", "GET /players", "POST /teams",
-                 "POST /team/coach", "POST /team/player", "POST /team/remove" -> squads(exchange, user);
+                 "POST /team/coach", "POST /team/player", "POST /team/remove", "POST /team/update", "POST /team/uncoach",
+                 "POST /team/deactivate", "GET /trainings", "GET /training", "GET /stats", "GET /teamstats",
+                 "POST /training", "POST /exercises", "POST /exercises/delete", "POST /training/exercise",
+                 "POST /training/attendance", "POST /training/stats" -> squads(exchange, user);
             default -> send(exchange, 404, Pages.login("Page not found"));
         }
     }
@@ -143,12 +153,23 @@ public class WebServer {
                 String html = switch (path) {
                     case "/team" -> teamPages.team(user, TeamPages.number(values, "id"), null);
                     case "/players" -> teamPages.search(user, values);
+                    case "/trainings" -> trainingPages.list(user);
+                    case "/training" -> trainingPages.session(user, TeamPages.number(values, "id"));
+                    case "/stats" -> trainingPages.playerStatistics(user, values);
+                    case "/teamstats" -> trainingPages.teamStatistics(user, TeamPages.number(values, "teamId"));
                     default -> teamPages.list(user, values, null);
                 };
                 send(exchange, 200, html);
                 return;
             }
+            if (!path.startsWith("/team")) {
+                redirect(exchange, trainingPages.submit(user, path, values));
+                return;
+            }
             switch (path) {
+                case "/team/update" -> teamPages.updatePlayer(user, values);
+                case "/team/uncoach" -> teamPages.removeCoach(user, values);
+                case "/team/deactivate" -> teamPages.deactivateTeam(user, values);
                 case "/teams" -> teamPages.createTeam(user, values);
                 case "/team/coach" -> teamPages.assignCoach(user, values);
                 case "/team/player" -> teamPages.addPlayer(user, values);
