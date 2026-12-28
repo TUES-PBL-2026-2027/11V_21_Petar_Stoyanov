@@ -67,7 +67,7 @@ class TeamPages {
         if (user.role() != Role.PLAYER) {
             List<String> gaps = teams.positionGaps(members);
             if (!gaps.isEmpty()) {
-                body.append("<p>Positions still needed: ").append(String.join("; ", gaps)).append("</p>");
+                body.append("<p>Below the minimum: ").append(String.join("; ", gaps)).append("</p>");
             }
         }
         if (user.role() == Role.ADMIN) {

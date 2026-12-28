@@ -1,16 +1,16 @@
 package bg.volleytrack.model;
 
-/** Court positions with the recommended count per squad (two mini teams). */
+/** Court positions with the minimum count a squad needs: 7 players in total. */
 public enum Position {
-    SETTER(2), OPPOSITE(2), OUTSIDE_HITTER(4), MIDDLE_BLOCKER(4), LIBERO(2);
+    SETTER(1), OPPOSITE(1), OUTSIDE_HITTER(2), MIDDLE_BLOCKER(2), LIBERO(1);
 
-    private final int targetPerSquad;
+    private final int minimumPerSquad;
 
-    Position(int targetPerSquad) {
-        this.targetPerSquad = targetPerSquad;
+    Position(int minimumPerSquad) {
+        this.minimumPerSquad = minimumPerSquad;
     }
 
-    public int targetPerSquad() {
-        return targetPerSquad;
+    public int minimumPerSquad() {
+        return minimumPerSquad;
     }
 }

@@ -78,13 +78,13 @@ public class TeamService {
         teams.unassignCoach(teamId, coachId);
     }
 
-    /** Warns about positions below the recommended count. It never blocks anything. */
+    /** Warns about positions below the minimum. It never blocks anything. */
     public List<String> positionGaps(List<TeamMember> members) {
         List<String> gaps = new ArrayList<>();
         for (Position position : Position.values()) {
             long count = members.stream().filter(member -> member.position() == position).count();
-            if (count < position.targetPerSquad()) {
-                gaps.add(position + ": " + count + " of " + position.targetPerSquad());
+            if (count < position.minimumPerSquad()) {
+                gaps.add(position + ": " + count + " of " + position.minimumPerSquad());
             }
         }
         return gaps;
