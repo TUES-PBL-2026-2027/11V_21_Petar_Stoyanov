@@ -40,8 +40,14 @@ class JdbcSupport {
              PreparedStatement statement = prepare(connection, sql, parameters)) {
             statement.executeUpdate();
         } catch (SQLException e) {
+            if ("23503".equals(e.getSQLState())) {
+                throw new IllegalArgumentException("It is still in use and cannot be deleted");
+            }
             if ("23505".equals(e.getSQLState())) {
                 throw new IllegalArgumentException(duplicateMessage);
+            }
+            if ("23503".equals(e.getSQLState())) {
+                throw new IllegalArgumentException("This record is used elsewhere or does not exist");
             }
             throw new RepositoryException("Cannot save to the database", e);
         }

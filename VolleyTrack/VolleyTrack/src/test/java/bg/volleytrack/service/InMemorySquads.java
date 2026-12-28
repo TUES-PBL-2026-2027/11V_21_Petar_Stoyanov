@@ -56,6 +56,17 @@ class InMemorySquads implements TeamRepository {
                 player.dateOfBirth(), position, jerseyNumber));
     }
 
+    public void deactivate(int teamId) {
+    }
+
+    public void unassignCoach(int teamId, int coachId) {
+    }
+
+    public void updateMember(int teamId, int playerId, Position position, int jerseyNumber) {
+        removeMember(teamId, playerId);
+        addMember(teamId, playerId, position, jerseyNumber);
+    }
+
     public void removeMember(int teamId, int playerId) {
         members.removeIf(member -> member.playerId() == playerId);
     }

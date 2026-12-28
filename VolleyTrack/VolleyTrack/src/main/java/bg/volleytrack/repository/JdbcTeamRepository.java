@@ -34,7 +34,7 @@ public class JdbcTeamRepository implements TeamRepository {
         return jdbc.query(SELECT + """
                 JOIN team_coaches tc ON tc.team_id = t.id
                 JOIN coaches c ON c.id = tc.coach_id
-                WHERE c.user_id = ? AND (tc.assigned_until IS NULL OR tc.assigned_until >= CURRENT_DATE)
+                WHERE c.user_id = ? AND (tc.assigned_until IS NULL OR tc.assigned_until > CURRENT_DATE)
                 ORDER BY t.name""", this::team, userId);
     }
 
@@ -93,6 +93,24 @@ public class JdbcTeamRepository implements TeamRepository {
                     jersey_number = EXCLUDED.jersey_number, joined_on = CURRENT_DATE, left_on = NULL""",
                 "This jersey number is taken",
                 teamId, playerId, position == null ? null : position.name(), jerseyNumber);
+    }
+
+    @Override
+    public void deactivate(int teamId) {
+        jdbc.update("UPDATE teams SET active = FALSE WHERE id = ?", "Cannot deactivate the team", teamId);
+    }
+
+    @Override
+    public void unassignCoach(int teamId, int coachId) {
+        jdbc.update("UPDATE team_coaches SET assigned_until = CURRENT_DATE WHERE team_id = ? AND coach_id = ?",
+                "Cannot remove the coach", teamId, coachId);
+    }
+
+    @Override
+    public void updateMember(int teamId, int playerId, Position position, int jerseyNumber) {
+        jdbc.update("UPDATE team_players SET position = ?, jersey_number = ? "
+                        + "WHERE team_id = ? AND player_id = ? AND left_on IS NULL", "This jersey number is taken",
+                position == null ? null : position.name(), jerseyNumber, teamId, playerId);
     }
 
     @Override
