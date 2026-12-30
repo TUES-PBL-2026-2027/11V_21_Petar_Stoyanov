@@ -34,9 +34,12 @@ public class WebServer {
 
     private final TrainingPages trainingPages;
 
-    public WebServer(AuthenticationService authentication, TeamService teams, PlayerService players,
+    private final MatchPages matchPages;
+
+    public WebServer(MatchPages matchPages, AuthenticationService authentication, TeamService teams, PlayerService players,
                      TrainingService trainings, ExerciseService exercises, StatisticsService statistics) {
         this.trainingPages = new TrainingPages(teams, players, trainings, exercises, statistics);
+        this.matchPages = matchPages;
         this.authentication = authentication;
         this.teamPages = new TeamPages(teams, players);
     }
@@ -65,6 +68,10 @@ public class WebServer {
         String token = token(exchange);
         User user = token == null ? null : sessions.get(token);
 
+        if (path.startsWith("/match")) {
+            matches(exchange, user, path);
+            return;
+        }
         switch (method + " " + path) {
             case "GET /" -> {
                 if (user == null) {
@@ -90,6 +97,26 @@ public class WebServer {
                  "POST /training", "POST /exercises", "POST /exercises/delete", "POST /training/exercise",
                  "POST /training/attendance", "POST /training/stats" -> squads(exchange, user);
             default -> send(exchange, 404, Pages.login("Page not found"));
+        }
+    }
+
+    private void matches(HttpExchange exchange, User user, String path) throws IOException {
+        if (user == null) {
+            redirect(exchange, "/login");
+            return;
+        }
+        try {
+            if (exchange.getRequestMethod().equals("POST")) {
+                redirect(exchange, matchPages.submit(user, path, form(exchange)));
+            } else if (path.equals("/match")) {
+                String query = String.valueOf(exchange.getRequestURI().getQuery()).replace("id=", "");
+                send(exchange, 200, matchPages.match(user, TeamPages.number(Map.of("id", query), "id")));
+            } else {
+                send(exchange, 200, matchPages.list(user));
+            }
+        } catch (SecurityException | IllegalArgumentException e) {
+            send(exchange, e instanceof SecurityException ? 403 : 400, Pages.page("Problem", e.getMessage(),
+                    Pages.backLink(exchange.getRequestHeaders().getFirst("Referer"))));
         }
     }
 

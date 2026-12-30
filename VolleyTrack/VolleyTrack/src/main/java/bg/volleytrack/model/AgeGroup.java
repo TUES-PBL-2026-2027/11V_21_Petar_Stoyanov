@@ -3,7 +3,7 @@ package bg.volleytrack.model;
 import java.time.LocalDate;
 
 public enum AgeGroup {
-    U16(16), U18(18), U20(20), U21(21), SENIOR(Integer.MAX_VALUE);
+    U12(12), U14(14), U16(16), U18(18), U20(20), U21(21), SENIOR(Integer.MAX_VALUE);
 
     private final int ageLimit;
 

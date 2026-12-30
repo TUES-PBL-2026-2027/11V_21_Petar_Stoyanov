@@ -1,5 +1,8 @@
 package bg.volleytrack;
 
+import bg.volleytrack.repository.JdbcMatchRepository;
+import bg.volleytrack.service.MatchService;
+import bg.volleytrack.web.MatchPages;
 import bg.volleytrack.database.ConnectionFactory;
 import bg.volleytrack.repository.JdbcExerciseRepository;
 import bg.volleytrack.repository.JdbcPlayerRepository;
@@ -44,7 +47,9 @@ public class Main {
         var statistics = new StatisticsService(statisticsRepository, trainingRepository, playerRepository,
                 trainings, teams, players, new SuccessRateStrategy(), new EfficiencyStrategy());
         var exercises = new ExerciseService(new JdbcExerciseRepository(connections));
-        new WebServer(authentication, teams, players, trainings, exercises, statistics).start(PORT);
+        var matches = new MatchService(new JdbcMatchRepository(connections), teamRepository,
+                new bg.volleytrack.repository.JdbcPlayerRepository(connections), teams);
+        new WebServer(new MatchPages(matches, teams), authentication, teams, players, trainings, exercises, statistics).start(PORT);
         System.out.println("VolleyTrack is running at http://localhost:" + PORT);
     }
 

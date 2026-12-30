@@ -128,7 +128,7 @@ final class Pages {
                     .card { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: .7rem 1rem; }
                   </style>
                 </head>
-                <body><nav><a href="/">Home</a> | <a href="/teams">Teams</a> | <a href="/trainings">Training</a></nav><div class="net"></div><h1><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#fff" stroke="#1f3a5f" stroke-width="2"/><path d="M20 2C28 12 28 22 20 20M38 22C27 29 18 27 20 20M6 32C5 19 13 14 20 20" fill="none" stroke="#1f3a5f" stroke-width="2"/></svg> VolleyTrack: %s</h1>%s%s</body>
+                <body><nav><a href="/">Home</a> | <a href="/teams">Teams</a> | <a href="/matches">Matches</a> | <a href="/trainings">Training</a></nav><div class="net"></div><h1><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#fff" stroke="#1f3a5f" stroke-width="2"/><path d="M20 2C28 12 28 22 20 20M38 22C27 29 18 27 20 20M6 32C5 19 13 14 20 20" fill="none" stroke="#1f3a5f" stroke-width="2"/></svg> VolleyTrack: %s</h1>%s%s</body>
                 </html>
                 """.formatted(title, notice, body);
     }
