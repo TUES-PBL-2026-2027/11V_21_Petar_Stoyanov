@@ -1,6 +1,7 @@
 package bg.volleytrack.repository;
 
 import bg.volleytrack.database.ConnectionFactory;
+import bg.volleytrack.model.Lineup;
 import bg.volleytrack.model.Match;
 import bg.volleytrack.model.MatchEntry;
 
@@ -9,13 +10,16 @@ import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Optional;
 
 public class JdbcMatchRepository implements MatchRepository {
     private static final String SELECT = "SELECT id, team_id, opponent, starts_at, home, status FROM matches ";
     private static final String[] STATS = {"serves", "serve_aces", "serve_errors", "attacks",
-            "attack_kills", "attack_errors", "blocks", "digs"};
+            "attack_kills", "attack_errors", "blocks", "digs",
+            "reception_perfect", "reception_good", "reception_poor", "reception_errors", "assists"};
 
     private final JdbcSupport jdbc;
 
@@ -68,6 +72,39 @@ public class JdbcMatchRepository implements MatchRepository {
             return new MatchEntry(row.getInt("player_id"), row.getString("availability"),
                     row.getBoolean("selected"), row.wasNull() ? null : stats);
         }, matchId);
+    }
+
+    public Lineup findLineup(int matchId) {
+        Map<Integer, Integer> zones = new HashMap<>();
+        int[] captain = {0};
+        jdbc.query("SELECT player_id, zone, captain FROM match_players WHERE match_id = ? AND selected",
+                row -> {
+                    int playerId = row.getInt("player_id");
+                    if (row.getBoolean("captain")) {
+                        captain[0] = playerId;
+                    }
+                    int zone = row.getInt("zone");
+                    if (!row.wasNull()) {
+                        zones.put(zone, playerId);
+                    }
+                    return playerId;
+                }, matchId);
+        return new Lineup(zones, captain[0]);
+    }
+
+    /** One statement, so the whole lineup changes together. */
+    public void saveLineup(int matchId, Lineup lineup) {
+        StringBuilder cases = new StringBuilder();
+        List<Object> values = new ArrayList<>();
+        lineup.playerByZone().forEach((zone, playerId) -> {
+            cases.append(" WHEN ? THEN ?");
+            values.add(playerId);
+            values.add(zone);
+        });
+        values.add(lineup.captainId());
+        values.add(matchId);
+        jdbc.update("UPDATE match_players SET zone = CASE player_id" + cases
+                + " END, captain = (player_id = ?) WHERE match_id = ?", "Please try again", values.toArray());
     }
 
     public void saveEntry(int matchId, MatchEntry entry) {

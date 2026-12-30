@@ -12,12 +12,15 @@ import static bg.volleytrack.web.TeamPages.number;
 
 public class MatchPages {
     private static final String[] LABELS = {"Serves", "Aces", "Serve errors", "Attacks", "Kills",
-            "Attack errors", "Blocks", "Digs"};
+            "Attack errors", "Blocks", "Digs",
+            "Perfect passes", "Good passes", "Poor passes", "Reception errors", "Setter assists"};
 
     private final MatchService matches;
     private final TeamService teams;
+    private final LineupPages lineupPages;
 
-    public MatchPages(MatchService matches, TeamService teams) {
+    public MatchPages(MatchService matches, TeamService teams, LineupPages lineupPages) {
+        this.lineupPages = lineupPages;
         this.matches = matches;
         this.teams = teams;
     }
@@ -55,6 +58,9 @@ public class MatchPages {
                     .append(form("/match/forfeit", "We forfeit", hidden + "<input type=\"hidden\" name=\"byUs\" value=\"true\">"))
                     .append(form("/match/forfeit", "Opponent forfeits", hidden + "<input type=\"hidden\" name=\"byUs\" value=\"false\">"));
         }
+        if (coach) {
+            body.append(lineupPages.section(user, match));
+        }
         matches.entries(user, id).forEach((member, entry) -> {
             body.append("<h2>").append(Pages.escape(member.firstName() + " " + member.lastName())).append("</h2><p>")
                     .append(entry == null ? "Not marked yet" : entry.availability()
@@ -63,6 +69,8 @@ public class MatchPages {
                 for (int i = 0; i < LABELS.length; i++) {
                     body.append(LABELS[i]).append(": ").append(entry.stats()[i]).append("&emsp;");
                 }
+                int[] s = entry.stats();
+                body.append("<b>Total points: ").append(s[1] + s[4] + s[6]).append("</b>");
             }
             String player = hidden + "<input type=\"hidden\" name=\"playerId\" value=\"" + member.playerId() + "\">";
             if (coach && match.isOpen()) {
@@ -85,6 +93,7 @@ public class MatchPages {
     /** Handles a form and returns the page to open next. */
     String submit(User user, String path, Map<String, String> values) {
         switch (path) {
+            case "/match/lineup" -> lineupPages.save(user, values);
             case "/match/create" -> {
                 matches.create(user, number(values, "teamId"), values.get("opponent"), time(values),
                         "true".equals(values.get("home")));

@@ -47,9 +47,11 @@ public class Main {
         var statistics = new StatisticsService(statisticsRepository, trainingRepository, playerRepository,
                 trainings, teams, players, new SuccessRateStrategy(), new EfficiencyStrategy());
         var exercises = new ExerciseService(new JdbcExerciseRepository(connections));
-        var matches = new MatchService(new JdbcMatchRepository(connections), teamRepository,
+        var matchRepository = new JdbcMatchRepository(connections);
+        var matches = new MatchService(matchRepository, teamRepository,
                 new bg.volleytrack.repository.JdbcPlayerRepository(connections), teams);
-        new WebServer(new MatchPages(matches, teams), authentication, teams, players, trainings, exercises, statistics).start(PORT);
+        new WebServer(new MatchPages(matches, teams,
+                new bg.volleytrack.web.LineupPages(new bg.volleytrack.service.LineupService(matchRepository, matches))), authentication, teams, players, trainings, exercises, statistics).start(PORT);
         System.out.println("VolleyTrack is running at http://localhost:" + PORT);
     }
 

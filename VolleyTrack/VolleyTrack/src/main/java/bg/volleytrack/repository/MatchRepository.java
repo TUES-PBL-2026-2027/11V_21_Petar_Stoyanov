@@ -1,5 +1,6 @@
 package bg.volleytrack.repository;
 
+import bg.volleytrack.model.Lineup;
 import bg.volleytrack.model.Match;
 import bg.volleytrack.model.MatchEntry;
 
@@ -21,6 +22,10 @@ public interface MatchRepository {
     List<int[]> findSets(int matchId);
 
     List<MatchEntry> findEntries(int matchId);
+
+    Lineup findLineup(int matchId);
+
+    void saveLineup(int matchId, Lineup lineup);
 
     void saveEntry(int matchId, MatchEntry entry);
 }
