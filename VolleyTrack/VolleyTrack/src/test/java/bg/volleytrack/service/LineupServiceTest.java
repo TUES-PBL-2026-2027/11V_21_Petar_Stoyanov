@@ -1,11 +1,16 @@
 package bg.volleytrack.service;
 
 import bg.volleytrack.model.Lineup;
+import bg.volleytrack.model.Position;
+import bg.volleytrack.model.TeamMember;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class LineupServiceTest {
@@ -22,5 +27,16 @@ class LineupServiceTest {
     void startersMustBeInTheMatchSquad() {
         assertThrows(IllegalArgumentException.class,
                 () -> service.validate(lineup, Set.of(1, 2, 3, 4, 5), Set.of()));
+    }
+
+    @Test
+    void setterOppositeAnotherPositionGivesAWarning() {
+        List<TeamMember> squad = List.of(member(1, Position.SETTER), member(4, Position.MIDDLE_BLOCKER));
+
+        assertEquals(1, service.warnings(lineup, squad).size());
+    }
+
+    private TeamMember member(int id, Position position) {
+        return new TeamMember(id, "Test", "Player", LocalDate.of(2000, 1, 1), position, id);
     }
 }

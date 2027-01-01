@@ -77,11 +77,16 @@ public class JdbcMatchRepository implements MatchRepository {
     public Lineup findLineup(int matchId) {
         Map<Integer, Integer> zones = new HashMap<>();
         int[] captain = {0};
-        jdbc.query("SELECT player_id, zone, captain FROM match_players WHERE match_id = ? AND selected",
+        int[] libero = {0, 0};
+        jdbc.query("SELECT player_id, zone, captain, libero_id FROM match_players WHERE match_id = ? AND selected",
                 row -> {
                     int playerId = row.getInt("player_id");
                     if (row.getBoolean("captain")) {
                         captain[0] = playerId;
+                    }
+                    if (row.getInt("libero_id") != 0) {
+                        libero[0] = row.getInt("libero_id");
+                        libero[1] = playerId;
                     }
                     int zone = row.getInt("zone");
                     if (!row.wasNull()) {
@@ -89,7 +94,7 @@ public class JdbcMatchRepository implements MatchRepository {
                     }
                     return playerId;
                 }, matchId);
-        return new Lineup(zones, captain[0]);
+        return new Lineup(zones, captain[0], libero[0], libero[1]);
     }
 
     /** One statement, so the whole lineup changes together. */
@@ -102,9 +107,12 @@ public class JdbcMatchRepository implements MatchRepository {
             values.add(zone);
         });
         values.add(lineup.captainId());
+        values.add(lineup.replacedId());
+        values.add(lineup.liberoId() == 0 ? null : lineup.liberoId());
         values.add(matchId);
         jdbc.update("UPDATE match_players SET zone = CASE player_id" + cases
-                + " END, captain = (player_id = ?) WHERE match_id = ?", "Please try again", values.toArray());
+                + " END, captain = (player_id = ?), "
+                + "libero_id = CASE WHEN player_id = ? THEN CAST(? AS INT) END WHERE match_id = ?", "Please try again", values.toArray());
     }
 
     public void saveEntry(int matchId, MatchEntry entry) {

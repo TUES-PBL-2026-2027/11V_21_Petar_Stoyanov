@@ -29,9 +29,14 @@ public class LineupPages {
             Integer id = lineup.playerByZone().get(zone);
             html.append("<div style=\"background:#e8833a;padding:1rem .3rem;text-align:center\"><b>")
                     .append(zone).append("</b><br>").append(names.getOrDefault(id, "-"))
-                    .append(id != null && id == lineup.captainId() ? " (C)" : "").append("</div>");
+                    .append(id != null && id == lineup.captainId() ? " (C)" : "")
+                    .append(id != null && id == lineup.replacedId()
+                            ? " / L " + names.getOrDefault(lineup.liberoId(), "") : "")
+                    .append("</div>");
         }
         html.append("</div>");
+        lineups.warnings(lineup, squad)
+                .forEach(w -> html.append("<p class=\"card\">Warning: ").append(w).append("</p>"));
         squad.stream().filter(m -> m.position() == Position.LIBERO)
                 .forEach(m -> html.append("<p>Libero: ").append(names.get(m.playerId())).append("</p>"));
         if (names.containsKey(lineup.captainId())) {
@@ -43,7 +48,13 @@ public class LineupPages {
             for (int zone = 1; zone <= COURT_ORDER.length; zone++) {
                 html.append(select("Zone " + zone, "zone" + zone, names, lineup.playerByZone().get(zone)));
             }
+            Map<Integer, String> liberos = new LinkedHashMap<>();
+            liberos.put(0, "No libero");
+            squad.stream().filter(m -> m.position() == Position.LIBERO)
+                    .forEach(m -> liberos.put(m.playerId(), names.get(m.playerId())));
             html.append(select("Captain", "captain", names, lineup.captainId()))
+                    .append(select("Libero", "libero", liberos, lineup.liberoId()))
+                    .append(select("Libero replaces", "replaced", names, lineup.replacedId()))
                     .append("<button>Save lineup</button></form>");
         }
         return html.toString();
@@ -54,7 +65,9 @@ public class LineupPages {
         for (int zone = 1; zone <= COURT_ORDER.length; zone++) {
             zones.put(zone, number(values, "zone" + zone));
         }
-        lineups.save(user, number(values, "id"), new Lineup(zones, number(values, "captain")));
+        int libero = number(values, "libero");
+        lineups.save(user, number(values, "id"), new Lineup(zones, number(values, "captain"),
+                libero, libero == 0 ? 0 : number(values, "replaced")));
     }
 
     private String select(String label, String name, Map<Integer, String> names, Integer chosen) {
