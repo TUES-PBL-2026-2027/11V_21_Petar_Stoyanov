@@ -18,18 +18,20 @@ public class LineupPages {
     }
 
     boolean isSaved(User user, Match match) {
+        lineups.fillIfIncomplete(user, match.id());
         return lineups.lineup(user, match.id()).playerByZone().size() == COURT_ORDER.length;
     }
 
     String court(User user, Match match) {
+        lineups.fillIfIncomplete(user, match.id());
         List<TeamMember> squad = lineups.squad(user, match.id());
         Lineup lineup = lineups.lineup(user, match.id());
         Map<Integer, String> names = names(squad, false);
         StringBuilder html = new StringBuilder("<h2>Starting six</h2><p>Net</p><div style=\"display:grid;"
-                + "grid-template-columns:repeat(3,1fr);gap:3px;background:#fff;border:6px solid #e8833a\">");
+                + "grid-template-columns:repeat(3,1fr);gap:8px;background:#f6c89f;padding:8px;border-radius:18px\">");
         for (int zone : COURT_ORDER) {
             Integer id = lineup.playerByZone().get(zone);
-            html.append("<div style=\"background:#e8833a;padding:1rem .3rem;text-align:center\"><b>")
+            html.append("<div style=\"background:#fff;padding:.7rem .3rem;text-align:center;border-radius:12px\"><b>")
                     .append(zone).append("</b><br>").append(names.getOrDefault(id, "-"))
                     .append(id != null && id == lineup.captainId() ? " (C)" : "")
                     .append(id != null && id == lineup.replacedId()
@@ -37,6 +39,17 @@ public class LineupPages {
                     .append("</div>");
         }
         html.append("</div>");
+        if (lineup.playerByZone().size() == COURT_ORDER.length) {
+            Map<Integer, String> full = names(squad, true);
+            html.append("<ul>");
+            for (int zone = 1; zone <= COURT_ORDER.length; zone++) {
+                html.append("<li>Zone ").append(zone).append(": ")
+                        .append(full.getOrDefault(lineup.playerByZone().get(zone), "-")).append("</li>");
+            }
+            html.append("</ul>");
+        } else {
+            html.append("<p>Pick at least six players who are not liberos on the Players page.</p>");
+        }
         lineups.warnings(lineup, squad)
                 .forEach(w -> html.append("<p class=\"card\">Warning: ").append(w).append("</p>"));
         return html.toString();

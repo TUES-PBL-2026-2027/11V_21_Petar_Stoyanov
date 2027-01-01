@@ -151,8 +151,8 @@ public class MatchPages {
         if (match.isOpen() && (edit || !saved)) {
             body.append(lineupPages.form(user, match));
         } else if (match.isOpen()) {
-            body.append("<p><b>Lineup saved.</b> ")
-                    .append(link("/match/lineup?id=" + match.id() + "&edit=1", "Change lineup")).append("</p>");
+            body.append("<p>").append(link("/match/lineup?id=" + match.id() + "&edit=1", "Change lineup"))
+                    .append("</p>");
         }
         body.append("<p>").append(link("/match?id=" + match.id(), "&larr; Back to match")).append("</p>");
         return Pages.page("Lineup", null, body.toString());

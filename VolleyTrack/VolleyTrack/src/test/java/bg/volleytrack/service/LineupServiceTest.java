@@ -39,4 +39,16 @@ class LineupServiceTest {
     private TeamMember member(int id, Position position) {
         return new TeamMember(id, "Test", "Player", LocalDate.of(2000, 1, 1), position, id);
     }
+
+    @Test
+    void suggestedLineupPutsTheSetterOppositeTheOpposite() {
+        List<TeamMember> squad = List.of(member(1, Position.MIDDLE_BLOCKER), member(2, Position.OPPOSITE),
+                member(3, Position.SETTER), member(4, Position.OUTSIDE_HITTER),
+                member(5, Position.OUTSIDE_HITTER), member(6, Position.MIDDLE_BLOCKER));
+
+        Lineup suggested = service.suggest(squad, 0);
+
+        assertEquals(3, suggested.playerByZone().get(1));
+        assertEquals(2, suggested.playerByZone().get(4));
+    }
 }
