@@ -45,7 +45,10 @@ public class LineupService {
                 || !lineup.playerByZone().containsValue(lineup.replacedId()))) {
             throw new IllegalArgumentException("Choose a libero and the starter the libero replaces");
         }
-        matches.saveLineup(matchId, lineup);
+        if (lineup.liberoId() != 0 && lineup.playerByZone().entrySet().stream()
+                .anyMatch(e -> e.getValue() == lineup.replacedId() && e.getKey() >= 2 && e.getKey() <= 4)) {
+            throw new IllegalArgumentException("The libero cannot play in the front row (zones 2, 3, 4)");
+        }
     }
 
     void validate(Lineup lineup, Set<Integer> picked, Set<Integer> liberos) {

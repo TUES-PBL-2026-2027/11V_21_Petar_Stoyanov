@@ -108,11 +108,13 @@ public class WebServer {
         try {
             if (exchange.getRequestMethod().equals("POST")) {
                 redirect(exchange, matchPages.submit(user, path, form(exchange)));
-            } else if (path.equals("/match")) {
-                String query = String.valueOf(exchange.getRequestURI().getQuery()).replace("id=", "");
-                send(exchange, 200, matchPages.match(user, TeamPages.number(Map.of("id", query), "id")));
             } else {
-                send(exchange, 200, matchPages.list(user));
+                Map<String, String> query = new java.util.HashMap<>();
+                for (String pair : String.valueOf(exchange.getRequestURI().getQuery()).split("&")) {
+                    String[] parts = pair.split("=", 2);
+                    query.put(parts[0], parts.length == 2 ? parts[1] : "");
+                }
+                send(exchange, 200, matchPages.page(user, path, query));
             }
         } catch (SecurityException | IllegalArgumentException e) {
             send(exchange, e instanceof SecurityException ? 403 : 400, Pages.page("Problem", e.getMessage(),
