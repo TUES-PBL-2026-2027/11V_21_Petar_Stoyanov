@@ -23,6 +23,9 @@ public class LineupPages {
         Map<Integer, String> names = new LinkedHashMap<>();
         squad.forEach(m -> names.put(m.playerId(),
                 "#" + m.jerseyNumber() + " " + Pages.escape(m.lastName())));
+        Map<Integer, String> choices = new LinkedHashMap<>();
+        squad.forEach(m -> choices.put(m.playerId(), names.get(m.playerId())
+                + (m.position() == null ? "" : " - " + m.position())));
         StringBuilder html = new StringBuilder("<h2>Starting six</h2><p>Net</p><div style=\"display:grid;"
                 + "grid-template-columns:repeat(3,1fr);gap:3px;background:#fff;border:6px solid #e8833a\">");
         for (int zone : COURT_ORDER) {
@@ -46,15 +49,15 @@ public class LineupPages {
             html.append("<form method=\"post\" action=\"/match/lineup\"><input type=\"hidden\" name=\"id\" value=\"")
                     .append(match.id()).append("\">");
             for (int zone = 1; zone <= COURT_ORDER.length; zone++) {
-                html.append(select("Zone " + zone, "zone" + zone, names, lineup.playerByZone().get(zone)));
+                html.append(select("Zone " + zone, "zone" + zone, choices, lineup.playerByZone().get(zone)));
             }
             Map<Integer, String> liberos = new LinkedHashMap<>();
             liberos.put(0, "No libero");
             squad.stream().filter(m -> m.position() == Position.LIBERO)
                     .forEach(m -> liberos.put(m.playerId(), names.get(m.playerId())));
-            html.append(select("Captain", "captain", names, lineup.captainId()))
+            html.append(select("Captain", "captain", choices, lineup.captainId()))
                     .append(select("Libero", "libero", liberos, lineup.liberoId()))
-                    .append(select("Libero replaces", "replaced", names, lineup.replacedId()))
+                    .append(select("Libero replaces", "replaced", choices, lineup.replacedId()))
                     .append("<button>Save lineup</button></form>");
         }
         return html.toString();

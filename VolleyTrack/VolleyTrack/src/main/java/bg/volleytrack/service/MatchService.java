@@ -51,6 +51,7 @@ public class MatchService {
         }
         matches.create(teamId, opponent.strip(), startsAt, home);
     }
+
     public void postpone(User actor, int matchId, LocalDateTime startsAt) {
         Match match = openMatch(actor, matchId);
         if (!startsAt.isAfter(match.startsAt()) || !startsAt.isAfter(LocalDateTime.now())) {
@@ -136,6 +137,12 @@ public class MatchService {
                 .orElseThrow(() -> new IllegalArgumentException("The player was not in the match squad"));
         if (Arrays.stream(s).anyMatch(n -> n < 0) || s[1] + s[2] > s[0] || s[4] + s[5] > s[3]) {
             throw new IllegalArgumentException("These statistics are not possible");
+        }
+        boolean libero = teamData.findMembers(view(actor, matchId).teamId()).stream()
+                .anyMatch(m -> m.playerId() == playerId && m.position() == Position.LIBERO);
+        // A libero cannot serve, attack or block (the first seven numbers)
+        if (libero && Arrays.stream(s, 0, 7).anyMatch(n -> n != 0)) {
+            throw new IllegalArgumentException("A libero has no serve, attack or block statistics");
         }
         matches.saveEntry(matchId, new MatchEntry(playerId, entry.availability(), true, s));
     }

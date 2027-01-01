@@ -66,11 +66,13 @@ public class MatchPages {
                     .append(entry == null ? "Not marked yet" : entry.availability()
                             + (entry.selected() ? ", in the match squad" : "")).append("</p>");
             if (entry != null && entry.stats() != null) {
-                for (int i = 0; i < LABELS.length; i++) {
+                for (int i = member.position() == Position.LIBERO ? 7 : 0; i < LABELS.length; i++) {
                     body.append(LABELS[i]).append(": ").append(entry.stats()[i]).append("&emsp;");
                 }
                 int[] s = entry.stats();
-                body.append("<b>Total points: ").append(s[1] + s[4] + s[6]).append("</b>");
+                if (member.position() != Position.LIBERO) {
+                    body.append("<b>Total points: ").append(s[1] + s[4] + s[6]).append("</b>");
+                }
             }
             String player = hidden + "<input type=\"hidden\" name=\"playerId\" value=\"" + member.playerId() + "\">";
             if (coach && match.isOpen()) {
@@ -80,7 +82,12 @@ public class MatchPages {
             } else if (coach && match.status().equals("PLAYED") && entry != null && entry.selected()) {
                 StringBuilder fields = new StringBuilder(player);
                 for (int i = 0; i < LABELS.length; i++) {
-                    fields.append(input(LABELS[i], "s" + i, "number"));
+                    // The first seven are serve, attack and block numbers
+                    if (member.position() == Position.LIBERO && i < 7) {
+                        fields.append("<input type=\"hidden\" name=\"s" + i + "\" value=\"0\">");
+                    } else {
+                        fields.append(input(LABELS[i], "s" + i, "number"));
+                    }
                 }
                 body.append("<details><summary>Enter statistics</summary>")
                         .append(form("/match/stats", "Save statistics", fields.toString())).append("</details>");
